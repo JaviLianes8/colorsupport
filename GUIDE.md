@@ -66,8 +66,9 @@ Both processed output and virtual terminal processing must be enabled; the funct
 sets both flags while preserving every existing console-mode flag.
 Non-console objects return False. This function does not restore the old mode.
 
-`terminfo_colors(term, env=None)` returns the first readable entry's nonnegative
-color count, or None for absent, cancelled, missing, unsafe or unreadable entries.
+`terminfo_colors(term, env=None)` returns the first recognized entry's nonnegative
+color count. Unreadable or unrecognized files are skipped. A recognized entry with
+absent or cancelled colors returns None, even if a later entry defines colors.
 It reads at most 32769 bytes and rejects entries larger than 32768. This is a color
 capability reader, not a validator for the rest of a compiled terminfo entry.
 Both 16-bit and 32-bit numeric layouts are supported. Only directory-based databases

@@ -112,7 +112,7 @@ def terminfo_colors(term: str, env: Mapping[str, str] | None = None) -> int | No
     for folder in search_dirs(env):
         for sub in (first, f"{ord(first):02x}"):
             value = _read(os.path.join(folder, sub, term))
-            # Like ncurses, the first readable entry wins, even when it has no colors.
+            # The first recognized entry wins, even when it has no colors.
             if value is not None:
                 return value if value >= 0 else None
     return None

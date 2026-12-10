@@ -20,10 +20,11 @@ All notable changes to this project are documented here. The format follows
   `repr` or `str`, including hostile subclasses and integers beyond the text conversion limit.
   Failed value comparisons also produce a redacted `ValueError` without exposing the
   comparison error in exception chains.
-- Invalid `when` and unknown color-level messages no longer repeat the supplied value;
-  non-string level type names are limited to 40 characters.
+- Invalid `when` and color-level messages no longer repeat the supplied value or names
+  of user-defined types.
 - Invalid command-line usage prints bounded option guidance without repeating arguments;
-  its exit code remains 2.
+  its exit code remains 2. A closed output or error stream does not change the usual
+  status. Other output errors report a short diagnostic and exit 2.
 - `terminfo_colors` now consistently raises `TypeError` for non-string names, including
   falsey objects that previously returned None and integers that raised AttributeError.
 - Build numbers and injected terminfo counts wider than 64 bits are described as
@@ -43,8 +44,9 @@ All notable changes to this project are documented here. The format follows
 - Pin the caller-value boundary of every public parameter with one poisoned-subclass
   table, the command line with table-driven spellings (whitespace, CRLF, repeats,
   prefixes, escapes) and the exact plain and JSON output.
-- Read every caller-supplied value once, through its base type, before any rule looks at
-  it, so no method of the caller's object runs and nothing it could raise or claim escapes:
+- Normalize caller-supplied string and numeric values through their base types so
+  subclass overrides do not affect the rules. Stream methods, environment mapping
+  lookups and terminfo callbacks still run when called for by detection:
   - `ColorLevel(value)` accepts an int, bool, float, complex with a zero imaginary part,
     Decimal or Fraction (or a subclass of one) whose exact value is 0 to 3. Other objects
     that merely compare equal to a level (custom `__eq__`, `__index__` or numeric types

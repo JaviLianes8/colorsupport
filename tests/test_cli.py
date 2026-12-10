@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import errno
+import io
 import json
 import os
 import subprocess
@@ -123,3 +125,53 @@ def test_module_check_preserves_exit_status(minimum: str, status: int) -> None:
     )
     assert done.returncode == status
     assert done.stdout == done.stderr == ""
+
+
+@pytest.mark.parametrize("argv", [[], ["--json"], ["--help"], ["--check", "none"]])
+def test_closed_stdout_keeps_success(argv: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    stream = io.StringIO()
+    stream.close()
+    monkeypatch.setattr(sys, "stdout", stream)
+    if argv == ["--help"]:
+        with pytest.raises(SystemExit) as raised:
+            main(argv)
+        assert raised.value.code == 0
+    else:
+        assert main(argv) == 0
+
+
+def test_closed_stderr_keeps_usage_exit(monkeypatch: pytest.MonkeyPatch) -> None:
+    stream = io.StringIO()
+    stream.close()
+    monkeypatch.setattr(sys, "stderr", stream)
+    with pytest.raises(SystemExit) as raised:
+        main(["--invalid"])
+    assert raised.value.code == 2
+
+
+@pytest.mark.parametrize("code", [errno.EPIPE, errno.ENOSPC, errno.EINVAL, None])
+@pytest.mark.parametrize("during_flush", [False, True])
+def test_stdout_failure_code(
+    code: int | None,
+    during_flush: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    error = ValueError("private failure") if code is None else OSError(code, "private failure")
+
+    class Faulty(io.StringIO):
+        def write(self, text: str) -> int:
+            if not during_flush:
+                raise error
+            return super().write(text)
+
+        def flush(self) -> None:
+            if during_flush:
+                raise error
+
+    monkeypatch.setattr(sys, "stdout", Faulty())
+    assert main(["--json"]) == (0 if code == errno.EPIPE else 2)
+    stderr = capsys.readouterr().err
+    assert stderr == (
+        "" if code == errno.EPIPE else "colorsupport: could not write standard output\n"
+    )

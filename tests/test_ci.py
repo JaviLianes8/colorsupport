@@ -49,7 +49,15 @@ def test_azure_pipelines_has_color_even_when_piped() -> None:
 
 @pytest.mark.parametrize(
     ("version", "expected"),
-    [("9.1.2", 1), ("9.01.0", 1), ("10.0", 1), ("2023.05", 1), ("9.0.1", 0), ("8.1", 0)],
+    [
+        ("9.1", 0),
+        ("9.1.2", 1),
+        ("9.01.0", 1),
+        ("10.0", 1),
+        ("2023.05", 1),
+        ("9.0.1", 0),
+        ("8.1", 0),
+    ],
 )
 def test_teamcity_has_color_from_9_1(version: str, expected: int) -> None:
     assert on_linux(TTY, TEAMCITY_VERSION=version, TERM="xterm").level == expected

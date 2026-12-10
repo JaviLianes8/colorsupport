@@ -13,7 +13,6 @@ _COMPLEX_REAL: Any = vars(complex)["real"]
 _COMPLEX_IMAG: Any = vars(complex)["imag"]
 _FRACTION_NUMERATOR: Any = vars(Fraction)["_numerator"]
 _FRACTION_DENOMINATOR: Any = vars(Fraction)["_denominator"]
-_TYPE_NAME: Any = vars(type)["__name__"]
 
 
 def is_instance(value: object, base: type) -> bool:
@@ -23,12 +22,6 @@ def is_instance(value: object, base: type) -> bool:
     virtual subclasses registered with an abstract base class.
     """
     return type.__subclasscheck__(base, type(value))
-
-
-def type_name(value: object) -> str:
-    """The name of the real type of value, at most 40 characters, without calling its code."""
-    name: str = _TYPE_NAME.__get__(type(value), type)
-    return str.__str__(name)[:40]
 
 
 def exact_str(value: object) -> str | None:

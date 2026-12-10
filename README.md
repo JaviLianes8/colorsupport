@@ -91,14 +91,19 @@ empty string count as unset, as their pages ask; the other variables (`CI`, `TF_
 6. Azure Pipelines (`TF_BUILD` and `AGENT_NAME`) gives 16, even on a pipe.
 7. A stream that is not a terminal gives none, unless color was turned on above.
 8. `TERM=dumb` gives none.
-9. On Windows, a console stream decides: ConEmu with `ConEmuANSI=ON` gives 256, `ANSICON`
+9. On Windows, after the earlier rules (including the terminal check and color overrides),
+   a native console stream or an explicitly supplied `vt` value decides: ConEmu with `ConEmuANSI=ON` gives 256, `ANSICON`
    gives 16, a console without virtual terminal processing gives none, Windows Terminal
    (`WT_SESSION`) gives truecolor, otherwise build 14931 and later give truecolor and
    10586 and later 256. A stream that is not a console goes on to step 10. (Under mintty a
    native Windows Python sees pipes, so it stops at step 7 unless color is forced.)
-10. CI: GitHub Actions, Gitea Actions and CircleCI give truecolor; Travis, AppVeyor,
-    GitLab, Buildkite, Drone and Codeship give 16; any other `CI` gives none. TeamCity 9.1
-    and later gives 16.
+10. When `CI` is present (even if empty), GitHub Actions, Gitea Actions and CircleCI
+    give truecolor; Travis, AppVeyor, GitLab, Buildkite and Drone give 16. The service
+    keys also count by presence; Codeship is recognized by `CI_NAME=codeship`.
+    Any other `CI` gives none. Only without `CI`, `TEAMCITY_VERSION` gives 16 when
+    it starts with `9.` followed by a positive minor number and another dot, or
+    with two or more ASCII digits followed by a dot. For example, `9.1.0` and
+    `10.0` match, but bare `9.1` does not. Other TeamCity values give none.
 11. `COLORTERM=truecolor` or `24bit`, `TERM` of kitty, Ghostty or WezTerm give truecolor;
     iTerm2 3+ gives truecolor and older iTerm2 and Apple Terminal give 256.
 12. `TERM` ending in `-256` or `-256color` gives 256; the `screen`, `xterm`, `vt100`,
@@ -145,8 +150,9 @@ enable_vt(sys.stdout)  # True when stdout is a console that now reads escape seq
 
 `enable_vt` sets both `ENABLE_PROCESSED_OUTPUT` and `ENABLE_VIRTUAL_TERMINAL_PROCESSING`
 on the console behind the stream, preserving all other mode flags. Detection requires
-both flags before treating native console escape processing as enabled.
-It returns False and does nothing for pipes, files, other terminals and other systems.
+both flags when it reads the native console mode. Supplying `vt=True` or `vt=False`
+replaces that mode check, but does not bypass the earlier terminal and override rules.
+`enable_vt` returns False and does nothing for pipes, files, other terminals and other systems.
 
 ## terminfo
 

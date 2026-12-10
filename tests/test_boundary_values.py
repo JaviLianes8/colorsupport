@@ -47,11 +47,12 @@ def test_when_of_another_type_is_unknown(when: object) -> None:
         detect(TTY, env={}, platform="linux", when=when)  # type: ignore[arg-type]
 
 
-def test_parse_type_error_names_at_most_40_characters_of_the_type() -> None:
-    long_type = type("L" * 60, (), {})
+@pytest.mark.parametrize("name", ["secret", "\x1b[2Jprivate", "L" * 60])
+def test_parse_type_error_does_not_name_user_classes(name: str) -> None:
+    user_type = type(name, (), {})
     with pytest.raises(TypeError) as raised:
-        ColorLevel.parse(long_type())
-    assert str(raised.value) == "expected a str, got " + "L" * 40
+        ColorLevel.parse(user_type())
+    assert str(raised.value) == "expected a str, got a non-string value"
 
 
 @pytest.mark.parametrize("reason", ["x ", " x", "x\n", "", "\t"], ids=repr)

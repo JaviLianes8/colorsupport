@@ -298,6 +298,22 @@ its matching contract. This is separate from the pending full author rerun.
 
 None.
 
+### Follow-up checks before independent review
+
+- `ColorLevel.parse` no longer includes a user-defined class name in the type
+  error. Tests cover a short name, a terminal escape, and a long name. The old
+  R16 length-bound mutation is historical; the user-class name is no longer read.
+- Documented when a CI key counts, the existing TeamCity version rules, the
+  terminfo lookup boundary and the difference between native and supplied VT mode.
+  The TeamCity gate is unchanged; `9.1` and `9.1.0` are pinned separately.
+- A closed stream keeps the original CLI status; other write or flush failures
+  return 2 and emit a fixed diagnostic if stderr is available. Tests distinguish
+  EPIPE, ENOSPC, EINVAL and a non-closed ValueError. On Windows 3.13.2, both fresh
+  installation and PyPI upgrade passed actual no-reader pipes through the console
+  script and `python -m colorsupport` (text, JSON, help and invalid usage); healthy
+  help and usage remained plain with FORCE_COLOR=3. Ubuntu 3.14.4 also passed the
+  closed stream and real pipe cases, plus ENOSPC via `/dev/full` without a traceback.
+
 ## Packaging and upgrade (items 8, 11 to 14)
 
 The live endpoint https://pypi.org/pypi/colorsupport/json reported 0.1.0 on

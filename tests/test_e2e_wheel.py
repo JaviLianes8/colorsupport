@@ -145,3 +145,32 @@ def test_installed_wheel_end_to_end(tmp_path: Path, upgrade: bool) -> None:
     assert stderr.returncode == 0 and json.loads(stderr.stdout)["level"] == "truecolor"
     bad = _run(script, "--when", "secret-token", cwd=work, env=env)
     assert bad.returncode == 2 and "secret-token" not in bad.stderr
+
+    help_env = {**env, "FORCE_COLOR": "3"}
+    for command in ((script,), (python, "-I", "-m", "colorsupport")):
+        help_out = _run(*command, "--help", cwd=work, env=help_env)
+        assert help_out.returncode == 0 and "usage: colorsupport" in help_out.stdout
+        assert "\x1b" not in help_out.stdout and not help_out.stderr
+        invalid = _run(*command, "--bogus", cwd=work, env=help_env)
+        assert invalid.returncode == 2 and "usage: colorsupport" in invalid.stderr
+        assert "\x1b" not in invalid.stderr and "--bogus" not in invalid.stderr
+        for args, target, status in (
+            ([], "stdout", 0),
+            (["--json"], "stdout", 0),
+            (["--help"], "stdout", 0),
+            (["--bogus"], "stderr", 2),
+        ):
+            reader, writer = os.pipe()
+            os.close(reader)
+            with os.fdopen(writer, "wb") as pipe:
+                closed = subprocess.run(
+                    [*command, *args],
+                    cwd=work,
+                    env=help_env,
+                    check=False,
+                    timeout=30,
+                    stdout=pipe if target == "stdout" else subprocess.PIPE,
+                    stderr=pipe if target == "stderr" else subprocess.PIPE,
+                )
+            assert closed.returncode == status, (command, args, closed)
+            assert not closed.stdout and not closed.stderr

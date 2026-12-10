@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
+from typing import cast
 
-from ._strict import exact_str, small_integer, type_name
+from ._strict import exact_str, small_integer
 
 _COLORS = (0, 16, 256, 16_777_216)
 _LABELS = ("none", "16", "256", "truecolor")
@@ -75,7 +76,9 @@ class ColorLevel(enum.IntEnum, metaclass=_ColorLevelType):
         """
         exact = exact_str(text)
         if exact is None:
-            raise TypeError(f"expected a str, got {type_name(text)}")
+            # Class names can be chosen by the caller, including control characters.
+            label = "int" if type(cast(object, text)) is int else "a non-string value"
+            raise TypeError(f"expected a str, got {label}")
         key = exact.strip().lower()
         for member in cls:
             if key in (member.label, member.name.lower(), str(member.value)):
