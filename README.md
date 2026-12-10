@@ -151,10 +151,11 @@ It returns False and does nothing for pipes, files, other terminals and other sy
 ## terminfo
 
 `terminfo_colors(term, env)` reads the `colors` number of a compiled terminfo entry
-straight from the database, in the order ncurses searches it (`TERMINFO`, `~/.terminfo`,
-`TERMINFO_DIRS`, then the usual system folders, which are skipped on Windows), in both the
-legacy and the 32-bit format. Only regular files are read, and names that could leave the
-database folder are refused. It does not use `curses`, whose `setupterm` can only run once
+from a directory-based database, in both the legacy and the 32-bit format. It searches
+`TERMINFO`, `~/.terminfo`, `TERMINFO_DIRS`, then the usual system folders (none on
+Windows). It supports letter and hexadecimal subfolders, not hashed databases or custom
+ncurses build paths. Only regular files are read, and names that could leave the database
+folder are refused. It does not use `curses`, whose `setupterm` can only run once
 per process.
 
 ## Command line

@@ -70,7 +70,8 @@ Non-console objects return False. This function does not restore the old mode.
 color count, or None for absent, cancelled, missing, unsafe or unreadable entries.
 It reads at most 32769 bytes and rejects entries larger than 32768. This is a color
 capability reader, not a validator for the rest of a compiled terminfo entry.
-Both 16-bit and 32-bit numeric layouts are supported. Search paths follow TERMINFO,
+Both 16-bit and 32-bit numeric layouts are supported. Only directory-based databases
+with letter or hexadecimal subfolders are supported. Search paths follow TERMINFO,
 HOME/.terminfo, TERMINFO_DIRS and system locations; Windows has no system locations
 and separates TERMINFO_DIRS with semicolons. Names starting with a dot or containing
 a slash, backslash, colon or NUL are refused. The database folders are trusted input.

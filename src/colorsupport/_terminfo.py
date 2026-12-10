@@ -68,7 +68,7 @@ def _raw_colors(data: bytes) -> int | None:
 
 
 def search_dirs(env: Mapping[str, str]) -> list[str]:
-    """The terminfo directories in the order ncurses searches them."""
+    """The search order for directory-based terminfo databases."""
     dirs: list[str] = []
     if env.get("TERMINFO"):
         dirs.append(env["TERMINFO"])
@@ -86,7 +86,7 @@ def search_dirs(env: Mapping[str, str]) -> list[str]:
 def terminfo_colors(term: str, env: Mapping[str, str] | None = None) -> int | None:
     """Return how many colors the terminfo entry for `term` declares, or None.
 
-    The entry is looked up like ncurses does: `TERMINFO`, `~/.terminfo` (from `HOME`),
+    For directory-based terminfo, the search order is `TERMINFO`, `~/.terminfo` (from `HOME`),
     `TERMINFO_DIRS` (split on os.pathsep), then the usual system folders (none on Windows),
     under both the letter and the hex subfolder layouts. env defaults to os.environ. Names
     that could leave the folder (holding a slash, a backslash, a colon or a NUL, or starting

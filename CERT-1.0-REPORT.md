@@ -46,6 +46,19 @@ FORCE_COLOR, Windows console mode, terminfo and 24bit) are outside that comparis
 and documented in README. Synthetic terminfo entries and random inputs are labelled
 as such; they are not claimed as externally supplied vectors.
 
+Additional checks on release source a232942 (Python 3.13.2 on Windows):
+
+- The Node.js v24.18.0, synthetic terminfo and mocked Windows oracle tests passed
+  without skips (16 tests).
+- A real Windows pseudoconsole on build 26300 was tested with modes 0x6, 0x3 and
+  0x2. Detection reported no color without changing the mode. `enable_vt` changed
+  each mode to 0x7, preserving the unrelated 0x2 flag. Detection then reported
+  color, a disk file returned False from `enable_vt`, and the original mode was
+  restored. This does not cover legacy hosts.
+- On Ubuntu under WSL, all 41 distinct terminals listed by `toe -a` agreed with
+  `tput -T TERM colors`: absent, 8, 88 or 256 colors. This checks the installed
+  directory database, not every ncurses database format or search configuration.
+
 ## Robustness and contracts
 
 The suite pins public signatures, defaults, all seven exports, error families,
@@ -276,6 +289,11 @@ families (A boundary reads, B command line and level text, C serialisation):
 Gates: ruff format --check ., ruff check ., mypy --strict src and pytest exit 0
 (2344 passed, 3 skipped, default suite without opt-in e2e).
 
+A targeted check against a232942 reconstructed the five former survivors as
+single source changes: `isinstance`, `imag > 0.0`, `[:41]`, non-text `when`
+falling back to `auto`, and `reason.strip()`. Each produced a test failure in
+its matching contract. This is separate from the pending full author rerun.
+
 ### Disputed findings
 
 None.
@@ -288,7 +306,10 @@ an in-place upgrade of the actual PyPI 0.1.0. Consumers run from an empty folder
 with isolated imports, exercise all public names and both CLI entry points, and
 check JSON, stderr selection, forced color, threshold exits and invalid usage.
 Across 2,000 seeded environments, normal detection results, reasons and wrappers
-match the installed 0.1.0 exactly. Its pickled Detection loads after upgrading.
+match the installed 0.1.0 exactly. Both end-to-end cases passed again on release
+source a232942 with Python 3.13.2 and the index restricted to public PyPI. The
+separately downloaded 0.1.0 wheel had SHA-256
+`9c0a1f71544cde45f7a181695f36a209009fa918a3e4ea99f5766e6c150c7d37`. Its pickled Detection loads after upgrading.
 Each changed error behavior and huge-number diagnostic is checked before and after;
 pip check passes after the upgrade. Public stream annotation changes are checked too.
 
