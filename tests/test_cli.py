@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import errno
+import io
 import json
 import os
 import subprocess
@@ -82,6 +84,19 @@ def test_bad_level_names_the_choices(capsys: pytest.CaptureFixture[str]) -> None
     assert "expected one of none, 16, 256, truecolor" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("prefix", [[], ["--check"], ["--when"]])
+def test_invalid_arguments_are_not_echoed(
+    prefix: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    secret = "secret-token-" + "x" * 100_000
+    with pytest.raises(SystemExit) as raised:
+        main([*prefix, secret])
+    assert raised.value.code == 2
+    output = capsys.readouterr()
+    assert "secret-token" not in output.err
+    assert len(output.err) < 1000 and output.out == ""
+
+
 def test_runs_as_a_module() -> None:
     command = [sys.executable, "-B", "-m", "colorsupport", "--json"]
     env = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "CLICOLOR")}
@@ -96,3 +111,67 @@ def test_importing_main_module_does_not_run_it() -> None:
 
     assert entry.__name__ == "colorsupport.__main__"
     assert vars(entry)["main"] is main
+
+
+@pytest.mark.parametrize(("minimum", "status"), [("16", 1), ("none", 0)])
+def test_module_check_preserves_exit_status(minimum: str, status: int) -> None:
+    done = subprocess.run(
+        [sys.executable, "-B", "-m", "colorsupport", "--when", "never", "--check", minimum],
+        env={**os.environ, "PYTHONPATH": str(SRC)},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == status
+    assert done.stdout == done.stderr == ""
+
+
+@pytest.mark.parametrize("argv", [[], ["--json"], ["--help"], ["--check", "none"]])
+def test_closed_stdout_keeps_success(argv: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    stream = io.StringIO()
+    stream.close()
+    monkeypatch.setattr(sys, "stdout", stream)
+    if argv == ["--help"]:
+        with pytest.raises(SystemExit) as raised:
+            main(argv)
+        assert raised.value.code == 0
+    else:
+        assert main(argv) == 0
+
+
+def test_closed_stderr_keeps_usage_exit(monkeypatch: pytest.MonkeyPatch) -> None:
+    stream = io.StringIO()
+    stream.close()
+    monkeypatch.setattr(sys, "stderr", stream)
+    with pytest.raises(SystemExit) as raised:
+        main(["--invalid"])
+    assert raised.value.code == 2
+
+
+@pytest.mark.parametrize("code", [errno.EPIPE, errno.ENOSPC, errno.EINVAL, None])
+@pytest.mark.parametrize("during_flush", [False, True])
+def test_stdout_failure_code(
+    code: int | None,
+    during_flush: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    error = ValueError("private failure") if code is None else OSError(code, "private failure")
+
+    class Faulty(io.StringIO):
+        def write(self, text: str) -> int:
+            if not during_flush:
+                raise error
+            return super().write(text)
+
+        def flush(self) -> None:
+            if during_flush:
+                raise error
+
+    monkeypatch.setattr(sys, "stdout", Faulty())
+    assert main(["--json"]) == (0 if code == errno.EPIPE else 2)
+    stderr = capsys.readouterr().err
+    assert stderr == (
+        "" if code == errno.EPIPE else "colorsupport: could not write standard output\n"
+    )

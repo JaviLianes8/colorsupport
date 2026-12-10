@@ -7,6 +7,8 @@ import stat
 import struct
 from collections.abc import Mapping
 
+from ._strict import exact_str, read_env
+
 # The layout is described in ncurses term(5): six little-endian shorts (magic, then the
 # sizes of the names, booleans, numbers, strings and string table), the names, one byte per
 # boolean, a pad byte to an even offset, then the numbers. `max_colors` is the 14th number
@@ -66,7 +68,7 @@ def _raw_colors(data: bytes) -> int | None:
 
 
 def search_dirs(env: Mapping[str, str]) -> list[str]:
-    """The terminfo directories in the order ncurses searches them."""
+    """The search order for directory-based terminfo databases."""
     dirs: list[str] = []
     if env.get("TERMINFO"):
         dirs.append(env["TERMINFO"])
@@ -84,21 +86,33 @@ def search_dirs(env: Mapping[str, str]) -> list[str]:
 def terminfo_colors(term: str, env: Mapping[str, str] | None = None) -> int | None:
     """Return how many colors the terminfo entry for `term` declares, or None.
 
-    The entry is looked up like ncurses does: `TERMINFO`, `~/.terminfo` (from `HOME`),
+    For directory-based terminfo, the search order is `TERMINFO`, `~/.terminfo` (from `HOME`),
     `TERMINFO_DIRS` (split on os.pathsep), then the usual system folders (none on Windows),
     under both the letter and the hex subfolder layouts. env defaults to os.environ. Names
     that could leave the folder (holding a slash, a backslash, a colon or a NUL, or starting
     with a dot) are refused, and only regular files are read, so a FIFO or a device in the
     database cannot block the call.
+
+    An invalid name returns None. A non-string name raises TypeError. A str subclass, as
+    the name or as a variable, is read as its exact str value without calling its methods.
+
+    >>> terminfo_colors("../outside", {}) is None
+    True
     """
-    env = os.environ if env is None else env
+    # The name and the variables are read once as exact strings, so the methods of a str
+    # subclass cannot bypass the checks below.
+    name = exact_str(term)
+    if name is None:
+        raise TypeError("term must be a str")
+    term = name
+    env = read_env(os.environ if env is None else env, ("TERMINFO", "HOME", "TERMINFO_DIRS"))
     if not term or term.startswith(".") or any(c in term for c in "/\\:\0"):
         return None
     first = term[0]
     for folder in search_dirs(env):
         for sub in (first, f"{ord(first):02x}"):
             value = _read(os.path.join(folder, sub, term))
-            # Like ncurses, the first readable entry wins, even when it has no colors.
+            # The first recognized entry wins, even when it has no colors.
             if value is not None:
                 return value if value >= 0 else None
     return None

@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable, Mapping
 
 from ._level import ColorLevel
+from ._strict import exact_int
 
 Found = tuple[ColorLevel, str]
 
@@ -34,8 +35,8 @@ def ci_level(env: Mapping[str, str]) -> Found | None:
         return ColorLevel.NONE, "CI is set and the service is not known to show color"
     if "TEAMCITY_VERSION" in env:
         if _TEAMCITY.match(env["TEAMCITY_VERSION"]):
-            return ColorLevel.BASIC, "TeamCity 9.1 or later"
-        return ColorLevel.NONE, "TeamCity before 9.1 shows no color"
+            return ColorLevel.BASIC, "TEAMCITY_VERSION matches the color-capable pattern"
+        return ColorLevel.NONE, "TEAMCITY_VERSION does not match the color-capable pattern"
     return None
 
 
@@ -51,7 +52,10 @@ def term_level(env: Mapping[str, str], terminfo: Callable[[str], int | None]) ->
     if program == "iTerm.app":
         if _major(env.get("TERM_PROGRAM_VERSION", "")) >= 3:
             return ColorLevel.TRUECOLOR, "iTerm2 3 or later (TERM_PROGRAM=iTerm.app)"
-        return ColorLevel.ANSI256, "iTerm2 before 3 (TERM_PROGRAM=iTerm.app)"
+        return (
+            ColorLevel.ANSI256,
+            "iTerm2 version does not indicate 3 or later (TERM_PROGRAM=iTerm.app)",
+        )
     if program == "Apple_Terminal":
         return ColorLevel.ANSI256, "Apple Terminal (TERM_PROGRAM=Apple_Terminal)"
     found = _by_name(term)
@@ -72,6 +76,10 @@ def shown(value: str) -> str:
     return ascii(value[:40])
 
 
+def shown_number(value: int) -> str:
+    return str(value) if value.bit_length() <= 64 else "a large integer"
+
+
 def _major(version: str) -> int:
     # The leading ASCII digits; supports-color reads the part before the first dot.
     match = re.match(r"[0-9]+", version)
@@ -90,10 +98,14 @@ def _by_name(term: str) -> Found | None:
 def _by_terminfo(term: str, terminfo: Callable[[str], int | None]) -> Found | None:
     if not term:
         return None
-    colors = terminfo(term)
-    if colors is None:
+    found = terminfo(term)
+    if found is None:
         return None
-    reason = f"terminfo for TERM={shown(term)} declares {colors} colors"
+    # The callback's count is read through int, so an int subclass cannot lie in comparisons.
+    colors = exact_int(found)
+    if colors is None:
+        raise TypeError("terminfo must return an int or None")
+    reason = f"terminfo for TERM={shown(term)} declares {shown_number(colors)} colors"
     if colors >= 16_777_216:
         return ColorLevel.TRUECOLOR, reason
     if colors >= 256:
