@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.0.0] - 2026-11-01
 
+- TeamCity and iTerm2 diagnostics describe the version check without assigning an age
+  to unrecognized versions. The detected color levels are unchanged.
 - Stabilize the seven public names, detection precedence, level labels and CLI options
   from 0.1.0. Python 3.10 through 3.14; no runtime dependencies.
 - Type stream arguments as `object` instead of `Any`, retaining arbitrary stream support.

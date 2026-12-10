@@ -72,6 +72,8 @@ def test_term_dumb_has_no_color_and_wins_over_colorterm() -> None:
     [
         ("3.4.19", ColorLevel.TRUECOLOR),
         ("3", ColorLevel.TRUECOLOR),
+        ("3x", ColorLevel.TRUECOLOR),
+        (" 3.4", ColorLevel.ANSI256),
         ("10.0", ColorLevel.TRUECOLOR),
         ("9" * 50, ColorLevel.TRUECOLOR),
         ("2.9.2", ColorLevel.ANSI256),
@@ -83,6 +85,16 @@ def test_term_dumb_has_no_color_and_wins_over_colorterm() -> None:
 def test_iterm_version_decides_its_depth(version: str, expected: ColorLevel) -> None:
     found = on_linux(TTY, TERM_PROGRAM="iTerm.app", TERM_PROGRAM_VERSION=version, TERM="x")
     assert found.level is expected
+    if expected is ColorLevel.ANSI256:
+        assert (
+            found.reason == "iTerm2 version does not indicate 3 or later (TERM_PROGRAM=iTerm.app)"
+        )
+
+
+def test_iterm_without_a_version_reports_256_without_guessing_its_age() -> None:
+    found = on_linux(TTY, TERM_PROGRAM="iTerm.app")
+    assert found.level is ColorLevel.ANSI256
+    assert found.reason == "iTerm2 version does not indicate 3 or later (TERM_PROGRAM=iTerm.app)"
 
 
 def test_apple_terminal_has_256_colors() -> None:

@@ -54,13 +54,20 @@ def test_azure_pipelines_has_color_even_when_piped() -> None:
         ("9.1.2", 1),
         ("9.01.0", 1),
         ("10.0", 1),
+        ("00.0", 1),
         ("2023.05", 1),
         ("9.0.1", 0),
         ("8.1", 0),
     ],
 )
-def test_teamcity_has_color_from_9_1(version: str, expected: int) -> None:
-    assert on_linux(TTY, TEAMCITY_VERSION=version, TERM="xterm").level == expected
+def test_teamcity_version_pattern(version: str, expected: int) -> None:
+    found = on_linux(TTY, TEAMCITY_VERSION=version, TERM="xterm")
+    assert found.level == expected
+    assert found.reason == (
+        "TEAMCITY_VERSION matches the color-capable pattern"
+        if expected
+        else "TEAMCITY_VERSION does not match the color-capable pattern"
+    )
 
 
 def test_ci_counts_by_presence_even_when_empty() -> None:
@@ -68,6 +75,8 @@ def test_ci_counts_by_presence_even_when_empty() -> None:
     assert on_linux(TTY, CI="1", CI_NAME="jenkins").level is ColorLevel.NONE
 
 
-@pytest.mark.parametrize("version", ["v10.0", "x9.1.0", " 9.1.0"])
-def test_teamcity_version_must_start_with_the_number(version: str) -> None:
-    assert on_linux(TTY, TEAMCITY_VERSION=version, TERM="xterm").level is ColorLevel.NONE
+@pytest.mark.parametrize("version", ["v2025.1", "x9.1.0", " 9.1.0", "\x1b[2Jprivate"])
+def test_teamcity_unrecognized_version_uses_a_fixed_reason(version: str) -> None:
+    found = on_linux(TTY, TEAMCITY_VERSION=version, TERM="xterm")
+    assert found.level is ColorLevel.NONE
+    assert found.reason == "TEAMCITY_VERSION does not match the color-capable pattern"

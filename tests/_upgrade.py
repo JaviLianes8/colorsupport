@@ -59,6 +59,17 @@ assert kind == 'TypeError' and (len(message) > 100) == old
 class Tty:
     def isatty(self): return True
 
+for env, expected in (
+    ({'TEAMCITY_VERSION': '9.1'}, cs.ColorLevel.NONE),
+    ({'TEAMCITY_VERSION': '9.1.0'}, cs.ColorLevel.BASIC),
+    ({'TEAMCITY_VERSION': '00.0'}, cs.ColorLevel.BASIC),
+    ({'TEAMCITY_VERSION': 'v2025.1'}, cs.ColorLevel.NONE),
+    ({'TERM_PROGRAM': 'iTerm.app'}, cs.ColorLevel.ANSI256),
+    ({'TERM_PROGRAM': 'iTerm.app', 'TERM_PROGRAM_VERSION': ' 3.4'}, cs.ColorLevel.ANSI256),
+    ({'TERM_PROGRAM': 'iTerm.app', 'TERM_PROGRAM_VERSION': '3x'}, cs.ColorLevel.TRUECOLOR),
+):
+    assert cs.level(Tty(), env=env, platform='linux') is expected
+
 huge = 1 << 100000
 for options in [dict(platform='win32', vt=True, windows_build=huge, env={}),
                 dict(platform='linux', terminfo=lambda t: huge, env={'TERM': 'foot'})]:

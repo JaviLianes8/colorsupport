@@ -103,9 +103,12 @@ empty string count as unset, as their pages ask; the other variables (`CI`, `TF_
     Any other `CI` gives none. Only without `CI`, `TEAMCITY_VERSION` gives 16 when
     it starts with `9.` followed by a positive minor number and another dot, or
     with two or more ASCII digits followed by a dot. For example, `9.1.0` and
-    `10.0` match, but bare `9.1` does not. Other TeamCity values give none.
+    `10.0` match, but bare `9.1` does not. Other TeamCity values give none. The
+    reason describes the pattern match, not the age of the server version.
 11. `COLORTERM=truecolor` or `24bit`, `TERM` of kitty, Ghostty or WezTerm give truecolor;
-    iTerm2 3+ gives truecolor and older iTerm2 and Apple Terminal give 256.
+    For iTerm2, the leading run of ASCII digits in `TERM_PROGRAM_VERSION` must be at
+    least 3 for truecolor. For example, `3x` qualifies, but ` 3.4` and an absent value do
+    not. Otherwise iTerm2 gives 256, as does Apple Terminal.
 12. `TERM` ending in `-256` or `-256color` gives 256; the `screen`, `xterm`, `vt100`,
     `vt220`, `rxvt`, `ansi`, `cygwin` and `linux` families or a name with `color` give 16.
     The terminfo entry for `TERM` (its `colors` number) can raise this level.

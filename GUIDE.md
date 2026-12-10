@@ -15,7 +15,9 @@ Any object is accepted as a stream. Missing, closed, non-callable or failing `is
 means no terminal; missing or failing `fileno` means no Windows console. `None` reads
 `sys.stdout` at call time. `env` is a mapping of strings to strings and defaults to
 `os.environ`. `platform` defaults to `sys.platform`. `windows_build` is an integer,
-`vt` a boolean; omitted values are queried only when needed on Windows.
+`vt` is annotated as a boolean and also accepts integers: zero is off and nonzero is
+on when the Windows decision is reached. Omitted values are queried only when needed
+on Windows.
 `terminfo` is a callback taking a terminal name and returning an integer or None.
 Its exceptions propagate unchanged; it is a caller-supplied dependency, not a stream.
 Text and integer arguments are read once through their base type: a str subclass is

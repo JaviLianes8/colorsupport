@@ -314,6 +314,12 @@ None.
   help and usage remained plain with FORCE_COLOR=3. Ubuntu 3.14.4 also passed the
   closed stream and real pipe cases, plus ENOSPC via `/dev/full` without a traceback.
 
+- The TeamCity reason now reports whether its version text matches the existing
+  pattern. The iTerm2 fallback no longer implies an older server when version text
+  is missing or does not start with a qualifying number. Both keep the old color
+  decisions, pinned in CI, terminal and installed upgrade tests. The guide now
+  distinguishes the `vt` annotation from the accepted runtime integer values.
+
 ## Packaging and upgrade (items 8, 11 to 14)
 
 The live endpoint https://pypi.org/pypi/colorsupport/json reported 0.1.0 on

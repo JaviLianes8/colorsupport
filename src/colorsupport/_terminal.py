@@ -35,8 +35,8 @@ def ci_level(env: Mapping[str, str]) -> Found | None:
         return ColorLevel.NONE, "CI is set and the service is not known to show color"
     if "TEAMCITY_VERSION" in env:
         if _TEAMCITY.match(env["TEAMCITY_VERSION"]):
-            return ColorLevel.BASIC, "TeamCity 9.1 or later"
-        return ColorLevel.NONE, "TeamCity before 9.1 shows no color"
+            return ColorLevel.BASIC, "TEAMCITY_VERSION matches the color-capable pattern"
+        return ColorLevel.NONE, "TEAMCITY_VERSION does not match the color-capable pattern"
     return None
 
 
@@ -52,7 +52,10 @@ def term_level(env: Mapping[str, str], terminfo: Callable[[str], int | None]) ->
     if program == "iTerm.app":
         if _major(env.get("TERM_PROGRAM_VERSION", "")) >= 3:
             return ColorLevel.TRUECOLOR, "iTerm2 3 or later (TERM_PROGRAM=iTerm.app)"
-        return ColorLevel.ANSI256, "iTerm2 before 3 (TERM_PROGRAM=iTerm.app)"
+        return (
+            ColorLevel.ANSI256,
+            "iTerm2 version does not indicate 3 or later (TERM_PROGRAM=iTerm.app)",
+        )
     if program == "Apple_Terminal":
         return ColorLevel.ANSI256, "Apple Terminal (TERM_PROGRAM=Apple_Terminal)"
     found = _by_name(term)
