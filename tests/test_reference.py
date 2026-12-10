@@ -19,7 +19,7 @@ import fs from 'node:fs';
 Object.defineProperty(process, 'platform', {value: 'linux'});
 for (const key of Object.keys(process.env)) delete process.env[key];
 const reference = await import('./reference.mjs');
-const cases = JSON.parse(fs.readFileSync(0, 'utf8'));
+const cases = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const results = cases.map(([env, tty]) => {
     for (const key of Object.keys(process.env)) delete process.env[key];
     Object.assign(process.env, env);
@@ -60,9 +60,11 @@ def test_live_reference_on_shared_conventions(
     for _ in range(3000):
         env = {key: rng.choice(values) for key, values in choices.items() if rng.randrange(4) == 0}
         cases.append((env, bool(rng.randrange(2))))
+    # A regular file avoids EAGAIN from synchronous Node reads on nonblocking stdin.
+    inputs = tmp_path / "cases.json"
+    inputs.write_text(json.dumps(cases), encoding="utf-8")
     done = subprocess.run(
-        [node, str(script)],
-        input=json.dumps(cases),
+        [node, str(script), str(inputs)],
         text=True,
         capture_output=True,
         timeout=60,
